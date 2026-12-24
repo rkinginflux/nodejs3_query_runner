@@ -1,4 +1,6 @@
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
+import { fileURLToPath } from 'node:url';
 import bodyParser from 'body-parser';
 import axios from 'axios';
 import 'dotenv/config';
@@ -11,7 +13,13 @@ const INFLUX_URL = process.env.INFLUX_URL;
 const INFLUX_TOKEN = process.env.INFLUX_TOKEN;
 const INFLUX_DB = process.env.INFLUX_DB;
 
-// Middleware
+// Single-process, per-client budget shared by pages and SQL requests.
+app.use(rateLimit({
+  windowMs: 60_000,
+  limit: 60,
+  standardHeaders: 'draft-6',
+  legacyHeaders: false,
+}));
 app.use(bodyParser.json());
 
 // Route to handle SQL queries
@@ -44,7 +52,10 @@ app.use(express.static('public'));
 
 // Root route
 app.get('/', (req, res) => {
-  res.sendFile(process.cwd() + '/public/index.html');
+  res.sendFile(fileURLToPath(new URL('./index.html', import.meta.url)));
+});
+app.get('/styles.css', (req, res) => {
+  res.sendFile(fileURLToPath(new URL('./styles.css', import.meta.url)));
 });
 
 // Start server
